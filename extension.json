@@ -1,8 +1,8 @@
 {
 	"name": "pretty-silkscreen",
 	"uuid": "34bc19e7e487434f9a32de18d1c02838",
-	"displayName": "Pretty Silkscreen / 精美丝印标签",
-	"description": "在 PCB 丝印层生成高精度圆角矩形反相文字标签，支持多行文本、自定义字体、独立内边距控制、实时预览。Generate beautiful rounded-corner inverse text badges on PCB silkscreen layers.",
+	"displayName": "Pretty Silkscreen / 精美圆角丝印",
+	"description": "在 PCB 丝印层生成高精度圆角矩形或胶囊型反相文字标签，支持多行文本、内嵌字体、独立内边距、实时预览。Generate beautiful rounded-corner or capsule-shaped inverse text badges on PCB silkscreen layers.",
 	"version": "1.0.0",
 	"publisher": "eggfly",
 	"engines": {
@@ -40,7 +40,7 @@
 		"pcb": [
 			{
 				"id": "PrettySilkscreen",
-				"title": "精美丝印标签",
+				"title": "精美圆角丝印",
 				"menuItems": [
 					{
 						"id": "CreatePrettySilkscreen",

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<title>Pretty Silkscreen</title>
+<title>精美圆角丝印</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
@@ -174,7 +174,8 @@ body {
     <div class="form-group" style="flex:2">
         <label>字体</label>
         <select id="fontFamily">
-            <option value="Ubuntu Mono">Ubuntu Mono</option>
+            <option value="Embedded UbuntuMono Bold" selected>Embedded UbuntuMono Bold (内置)</option>
+            <option value="Ubuntu Mono">Ubuntu Mono (系统)</option>
             <option value="American Typewriter">American Typewriter</option>
             <option value="Courier New">Courier New</option>
             <option value="Menlo">Menlo</option>
@@ -203,10 +204,19 @@ body {
         <label>行距倍数</label>
         <input type="number" id="lineSpacing" value="1.3" step="0.1" min="0.8" max="3">
     </div>
+</div>
+<div class="form-row">
+    <div class="form-group">
+        <label>形状</label>
+        <select id="shapeType">
+            <option value="capsule" selected>胶囊型</option>
+            <option value="rounded">圆角矩形</option>
+        </select>
+    </div>
     <div class="form-group">
         <label>圆角 (mm)</label>
-        <input type="number" id="radius" value="0.4" step="0.05" min="0" max="5">
-        <div class="hint">0 = 直角</div>
+        <input type="number" id="radius" value="99" step="0.05" min="0" max="99">
+        <div class="hint" id="radiusHint">胶囊 = 自动最大</div>
     </div>
 </div>
 
@@ -309,6 +319,27 @@ var TAG = '[PrettySilkscreen]';
 var MM_TO_MIL = 39.3701;
 var $ = function(id) { return document.getElementById(id); };
 
+// ==================== 内嵌字体加载 ====================
+
+var EMBEDDED_FONT_NAME = 'Embedded UbuntuMono Bold';
+var embeddedFontLoaded = false;
+
+(function loadEmbeddedFont() {
+    var fontUrl = '/fonts/UbuntuMono-Bold.ttf';
+    var face = new FontFace(EMBEDDED_FONT_NAME, 'url(' + fontUrl + ')', {
+        weight: 'bold',
+        style: 'normal',
+    });
+    face.load().then(function(loaded) {
+        document.fonts.add(loaded);
+        embeddedFontLoaded = true;
+        console.log(TAG, '内嵌字体加载成功:', EMBEDDED_FONT_NAME);
+        updatePreview();
+    }).catch(function(err) {
+        console.warn(TAG, '内嵌字体加载失败，将 fallback:', err);
+    });
+})();
+
 // ==================== 内边距联动 ====================
 
 var padLinked = true;
@@ -382,6 +413,24 @@ $('advHeader').addEventListener('click', function() {
     }
 });
 
+// ==================== 形状切换 ====================
+
+$('shapeType').addEventListener('change', function() {
+    var isCapsule = $('shapeType').value === 'capsule';
+    if (isCapsule) {
+        $('radius').value = 99;
+        $('radius').disabled = true;
+        $('radiusHint').textContent = '胶囊 = 自动最大';
+    } else {
+        $('radius').value = 0.4;
+        $('radius').disabled = false;
+        $('radiusHint').textContent = '0 = 直角';
+    }
+    updatePreview();
+});
+// init state
+$('radius').disabled = ($('shapeType').value === 'capsule');
+
 // ==================== 预览 ====================
 
 function updatePreview() {
@@ -403,8 +452,9 @@ function updatePreview() {
     el.style.paddingBottom = (pad.bottom * scale) + 'px';
     el.style.paddingLeft = (pad.left * scale) + 'px';
     el.style.paddingRight = (pad.right * scale) + 'px';
-    el.style.borderRadius = (radius * scale) + 'px';
-    el.style.fontFamily = '"' + fontFamily + '", monospace';
+    var previewRadius = ($('shapeType').value === 'capsule') ? 9999 : (radius * scale);
+    el.style.borderRadius = previewRadius + 'px';
+    el.style.fontFamily = '"' + fontFamily + '", "Ubuntu Mono", monospace';
     el.style.fontWeight = fontWeight;
 
     var maxLen = 0;
@@ -418,7 +468,7 @@ function updatePreview() {
 }
 
 ['text', 'fontSize', 'radius', 'fontFamily', 'fontBold', 'lineSpacing',
- 'padAll', 'padTop', 'padBottom', 'padLeft', 'padRight'].forEach(function(id) {
+ 'shapeType', 'padAll', 'padTop', 'padBottom', 'padLeft', 'padRight'].forEach(function(id) {
     $(id).addEventListener('input', updatePreview);
     $(id).addEventListener('change', updatePreview);
 });
@@ -443,8 +493,14 @@ function detectFont(family, weight) {
 }
 
 function resolveFont(family, weight) {
-    if (detectFont(family, weight)) return family;
-    var fallbacks = ['American Typewriter', 'Courier New', 'Menlo', 'Monaco', 'Consolas'];
+    if (family === EMBEDDED_FONT_NAME) {
+        if (embeddedFontLoaded) return EMBEDDED_FONT_NAME;
+        console.warn(TAG, '内嵌字体未就绪，fallback');
+    } else if (detectFont(family, weight)) {
+        return family;
+    }
+    if (embeddedFontLoaded) return EMBEDDED_FONT_NAME;
+    var fallbacks = ['Ubuntu Mono', 'American Typewriter', 'Courier New', 'Menlo', 'Monaco', 'Consolas'];
     for (var i = 0; i < fallbacks.length; i++) {
         if (fallbacks[i] !== family && detectFont(fallbacks[i], weight)) return fallbacks[i];
     }
@@ -492,7 +548,8 @@ async function generateAndPlace() {
     var fontSize = parseFloat($('fontSize').value) || 1.2;
     var lineSpacing = parseFloat($('lineSpacing').value) || 1.3;
     var pad = getPadding();
-    var radius = parseFloat($('radius').value);
+    var isCapsule = $('shapeType').value === 'capsule';
+    var radius = isCapsule ? 99 : parseFloat($('radius').value);
     if (isNaN(radius)) radius = 0.4;
     var layer = $('layer').value;
     var posX = parseFloat($('posX').value) || 0;

@@ -5,5 +5,6 @@
 /.gitignore
 /.edaignore
 /generate_logo.py
+*.eext
 *.DS_Store
 debug.log
