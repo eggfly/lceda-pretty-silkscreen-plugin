@@ -1,0 +1,54 @@
+{
+	"name": "pretty-silkscreen",
+	"uuid": "34bc19e7e487434f9a32de18d1c02838",
+	"displayName": "Pretty Silkscreen / 精美丝印标签",
+	"description": "在 PCB 丝印层生成高精度圆角矩形反相文字标签，支持多行文本、自定义字体、独立内边距控制、实时预览。Generate beautiful rounded-corner inverse text badges on PCB silkscreen layers.",
+	"version": "1.0.0",
+	"publisher": "eggfly",
+	"engines": {
+		"eda": "^2.3.0"
+	},
+	"license": "MIT",
+	"repository": {
+		"type": "github",
+		"url": "https://github.com/eggfly/lceda-pretty-silkscreen-plugin"
+	},
+	"categories": "PCB",
+	"keywords": [
+		"silkscreen",
+		"丝印",
+		"badge",
+		"标签",
+		"rounded",
+		"圆角",
+		"inverse",
+		"反相",
+		"pretty",
+		"精美",
+		"image",
+		"PCB"
+	],
+	"images": {
+		"logo": "./images/logo.png"
+	},
+	"homepage": "https://github.com/eggfly/lceda-pretty-silkscreen-plugin",
+	"bugs": "https://github.com/eggfly/lceda-pretty-silkscreen-plugin/issues",
+	"activationEvents": {},
+	"entry": "./dist/index",
+	"dependentExtensions": {},
+	"headerMenus": {
+		"pcb": [
+			{
+				"id": "PrettySilkscreen",
+				"title": "精美丝印标签",
+				"menuItems": [
+					{
+						"id": "CreatePrettySilkscreen",
+						"title": "生成丝印标签...",
+						"registerFn": "createPrettySilkscreen"
+					}
+				]
+			}
+		]
+	}
+}

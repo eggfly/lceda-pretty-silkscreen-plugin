@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Pretty Silkscreen</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: #1e1e1e;
+    color: #ccc;
+    padding: 16px;
+    font-size: 13px;
+    user-select: none;
+}
+.form-group { margin-bottom: 8px; }
+.form-group label {
+    display: block;
+    margin-bottom: 2px;
+    font-weight: 600;
+    color: #aaa;
+    font-size: 11px;
+}
+.form-group input, .form-group select, .form-group textarea {
+    width: 100%;
+    padding: 5px 8px;
+    border: 1px solid #444;
+    border-radius: 4px;
+    font-size: 13px;
+    outline: none;
+    background: #2a2a2a;
+    color: #eee;
+    transition: border-color 0.15s;
+}
+.form-group textarea {
+    resize: vertical;
+    min-height: 32px;
+    font-family: inherit;
+    line-height: 1.4;
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    border-color: #4a90d9;
+}
+.form-row { display: flex; gap: 8px; }
+.form-row .form-group { flex: 1; }
+.hint { font-size: 10px; color: #666; margin-top: 1px; }
+.section-title {
+    font-size: 10px;
+    color: #777;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin: 10px 0 5px;
+    border-bottom: 1px solid #333;
+    padding-bottom: 3px;
+}
+.preview-box {
+    margin: 10px 0;
+    padding: 16px;
+    background: #111;
+    border: 1px solid #333;
+    border-radius: 6px;
+    text-align: center;
+    min-height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+}
+.preview-badge {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #d4a017;
+    color: #111;
+    font-weight: bold;
+    letter-spacing: 0.5px;
+    white-space: pre;
+    line-height: 1.2;
+}
+.preview-label {
+    position: absolute;
+    top: 3px;
+    right: 6px;
+    font-size: 9px;
+    color: #555;
+}
+.btn-row {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-top: 12px;
+}
+.btn {
+    padding: 6px 20px;
+    border: none;
+    border-radius: 4px;
+    font-size: 13px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.12s;
+}
+.btn-primary { background: #4a90d9; color: #fff; }
+.btn-primary:hover { background: #5ba0e9; }
+.btn-primary:disabled { background: #3a5a7a; color: #888; cursor: not-allowed; }
+.btn-secondary { background: #3a3a3a; color: #aaa; border: 1px solid #555; }
+.btn-secondary:hover { background: #444; color: #ddd; }
+.collapsible-header {
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+.collapsible-header .arrow {
+    font-size: 9px;
+    transition: transform 0.2s;
+    display: inline-block;
+}
+.collapsible-header.collapsed .arrow { transform: rotate(-90deg); }
+.collapsible-body { overflow: hidden; transition: max-height 0.25s ease; }
+.collapsible-body.collapsed { max-height: 0 !important; padding: 0; }
+.size-info {
+    font-size: 11px;
+    color: #888;
+    text-align: center;
+    margin-top: 4px;
+}
+.status-bar {
+    font-size: 11px;
+    color: #888;
+    text-align: center;
+    margin-top: 6px;
+    min-height: 16px;
+}
+/* 内边距联动切换 */
+.padding-header {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 2px;
+}
+.padding-header label { margin-bottom: 0; }
+.link-btn {
+    width: 20px;
+    height: 20px;
+    border: 1px solid #555;
+    border-radius: 3px;
+    background: #2a2a2a;
+    color: #4a90d9;
+    font-size: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    line-height: 1;
+    transition: all 0.12s;
+    flex-shrink: 0;
+}
+.link-btn:hover { background: #333; }
+.link-btn.linked { color: #4a90d9; background: #2a3a4a; border-color: #4a90d9; }
+.link-btn.unlinked { color: #666; }
+</style>
+</head>
+<body>
+
+<div class="form-group">
+    <label>标签文字 <span style="color:#666;font-weight:normal">(支持换行)</span></label>
+    <textarea id="text" rows="2" placeholder="输入标签文字，如 3V3、GND&#10;支持换行输入多行文本">3V3</textarea>
+</div>
+
+<div class="section-title">文字样式</div>
+<div class="form-row">
+    <div class="form-group" style="flex:2">
+        <label>字体</label>
+        <select id="fontFamily">
+            <option value="Ubuntu Mono">Ubuntu Mono</option>
+            <option value="American Typewriter">American Typewriter</option>
+            <option value="Courier New">Courier New</option>
+            <option value="Menlo">Menlo</option>
+            <option value="Monaco">Monaco</option>
+            <option value="Consolas">Consolas</option>
+            <option value="monospace">monospace (默认)</option>
+            <option value="Arial">Arial</option>
+            <option value="Helvetica">Helvetica</option>
+            <option value="sans-serif">sans-serif</option>
+        </select>
+    </div>
+    <div class="form-group">
+        <label>粗体</label>
+        <select id="fontBold">
+            <option value="bold" selected>粗体</option>
+            <option value="normal">常规</option>
+        </select>
+    </div>
+</div>
+<div class="form-row">
+    <div class="form-group">
+        <label>字高 (mm)</label>
+        <input type="number" id="fontSize" value="1.2" step="0.1" min="0.3" max="10">
+    </div>
+    <div class="form-group">
+        <label>行距倍数</label>
+        <input type="number" id="lineSpacing" value="1.3" step="0.1" min="0.8" max="3">
+    </div>
+    <div class="form-group">
+        <label>圆角 (mm)</label>
+        <input type="number" id="radius" value="0.4" step="0.05" min="0" max="5">
+        <div class="hint">0 = 直角</div>
+    </div>
+</div>
+
+<div class="section-title">内边距 (mm)</div>
+<div class="padding-header">
+    <button class="link-btn linked" id="padLinkBtn" title="点击切换联动/独立">&#x1F517;</button>
+    <span style="font-size:10px;color:#777" id="padLinkLabel">联动</span>
+</div>
+<div id="padUniform">
+    <div class="form-group">
+        <input type="number" id="padAll" value="0.4" step="0.05" min="0" max="5">
+    </div>
+</div>
+<div id="padIndependent" style="display:none">
+    <div class="form-row">
+        <div class="form-group">
+            <label>上</label>
+            <input type="number" id="padTop" value="0.4" step="0.05" min="0" max="5">
+        </div>
+        <div class="form-group">
+            <label>下</label>
+            <input type="number" id="padBottom" value="0.4" step="0.05" min="0" max="5">
+        </div>
+        <div class="form-group">
+            <label>左</label>
+            <input type="number" id="padLeft" value="0.4" step="0.05" min="0" max="5">
+        </div>
+        <div class="form-group">
+            <label>右</label>
+            <input type="number" id="padRight" value="0.4" step="0.05" min="0" max="5">
+        </div>
+    </div>
+</div>
+
+<div class="section-title">放置参数</div>
+<div class="form-row">
+    <div class="form-group">
+        <label>丝印层</label>
+        <select id="layer">
+            <option value="top" selected>顶层丝印</option>
+            <option value="bottom">底层丝印</option>
+        </select>
+    </div>
+    <div class="form-group">
+        <label>X (mm)</label>
+        <input type="number" id="posX" value="0" step="0.1">
+    </div>
+    <div class="form-group">
+        <label>Y (mm)</label>
+        <input type="number" id="posY" value="0" step="0.1">
+    </div>
+</div>
+
+<div class="section-title collapsible-header" id="advHeader">
+    <span class="arrow">&#9660;</span> 高级参数
+</div>
+<div class="collapsible-body" id="advBody" style="max-height:200px;">
+    <div class="form-row">
+        <div class="form-group">
+            <label>像素密度 (px/mm)</label>
+            <input type="number" id="pxPerMM" value="300" step="50" min="50" max="1000">
+            <div class="hint">越高越精细</div>
+        </div>
+        <div class="form-group">
+            <label>容差</label>
+            <input type="number" id="tolerance" value="0.01" step="0.01" min="0" max="1">
+            <div class="hint">越小越光滑</div>
+        </div>
+    </div>
+    <div class="form-row">
+        <div class="form-group">
+            <label>简化</label>
+            <input type="number" id="simplification" value="0.01" step="0.01" min="0" max="1">
+        </div>
+        <div class="form-group">
+            <label>平滑</label>
+            <input type="number" id="smoothing" value="0.5" step="0.1" min="0" max="1.33">
+        </div>
+        <div class="form-group">
+            <label>去斑</label>
+            <input type="number" id="despeckling" value="0" step="1" min="0" max="5">
+        </div>
+    </div>
+</div>
+
+<div class="preview-box">
+    <div class="preview-badge" id="preview">3V3</div>
+    <div class="preview-label">预览</div>
+</div>
+<div class="size-info" id="sizeInfo"></div>
+
+<div class="btn-row">
+    <button class="btn btn-secondary" id="btnCancel">取消</button>
+    <button class="btn btn-primary" id="btnOk">放置标签</button>
+</div>
+<div class="status-bar" id="statusBar"></div>
+
+<script>
+var TAG = '[PrettySilkscreen]';
+var MM_TO_MIL = 39.3701;
+var $ = function(id) { return document.getElementById(id); };
+
+// ==================== 内边距联动 ====================
+
+var padLinked = true;
+
+$('padLinkBtn').addEventListener('click', function() {
+    padLinked = !padLinked;
+    if (padLinked) {
+        $('padLinkBtn').classList.add('linked');
+        $('padLinkBtn').classList.remove('unlinked');
+        $('padLinkLabel').textContent = '联动';
+        $('padUniform').style.display = '';
+        $('padIndependent').style.display = 'none';
+        var v = $('padAll').value;
+        $('padTop').value = v;
+        $('padBottom').value = v;
+        $('padLeft').value = v;
+        $('padRight').value = v;
+    } else {
+        $('padLinkBtn').classList.remove('linked');
+        $('padLinkBtn').classList.add('unlinked');
+        $('padLinkLabel').textContent = '独立';
+        $('padUniform').style.display = 'none';
+        $('padIndependent').style.display = '';
+        var v = $('padAll').value;
+        $('padTop').value = v;
+        $('padBottom').value = v;
+        $('padLeft').value = v;
+        $('padRight').value = v;
+    }
+    updatePreview();
+});
+
+$('padAll').addEventListener('input', function() {
+    if (padLinked) {
+        var v = $('padAll').value;
+        $('padTop').value = v;
+        $('padBottom').value = v;
+        $('padLeft').value = v;
+        $('padRight').value = v;
+    }
+    updatePreview();
+});
+
+function getPadding() {
+    if (padLinked) {
+        var v = parseFloat($('padAll').value) || 0;
+        return { top: v, bottom: v, left: v, right: v };
+    }
+    return {
+        top: parseFloat($('padTop').value) || 0,
+        bottom: parseFloat($('padBottom').value) || 0,
+        left: parseFloat($('padLeft').value) || 0,
+        right: parseFloat($('padRight').value) || 0,
+    };
+}
+
+// ==================== 高级参数折叠 ====================
+
+var advCollapsed = true;
+$('advBody').classList.add('collapsed');
+$('advHeader').classList.add('collapsed');
+$('advHeader').addEventListener('click', function() {
+    advCollapsed = !advCollapsed;
+    if (advCollapsed) {
+        $('advBody').classList.add('collapsed');
+        $('advHeader').classList.add('collapsed');
+    } else {
+        $('advBody').classList.remove('collapsed');
+        $('advBody').style.maxHeight = '200px';
+        $('advHeader').classList.remove('collapsed');
+    }
+});
+
+// ==================== 预览 ====================
+
+function updatePreview() {
+    var text = $('text').value || 'TEXT';
+    var lines = text.split('\n');
+    var fontSize = parseFloat($('fontSize').value) || 1.0;
+    var radius = parseFloat($('radius').value) || 0;
+    var pad = getPadding();
+    var fontFamily = $('fontFamily').value;
+    var fontWeight = $('fontBold').value;
+    var lineSpacing = parseFloat($('lineSpacing').value) || 1.3;
+
+    var el = $('preview');
+    var scale = 28;
+    el.textContent = text;
+    el.style.fontSize = (fontSize * scale) + 'px';
+    el.style.lineHeight = lineSpacing;
+    el.style.paddingTop = (pad.top * scale) + 'px';
+    el.style.paddingBottom = (pad.bottom * scale) + 'px';
+    el.style.paddingLeft = (pad.left * scale) + 'px';
+    el.style.paddingRight = (pad.right * scale) + 'px';
+    el.style.borderRadius = (radius * scale) + 'px';
+    el.style.fontFamily = '"' + fontFamily + '", monospace';
+    el.style.fontWeight = fontWeight;
+
+    var maxLen = 0;
+    for (var i = 0; i < lines.length; i++) {
+        if (lines[i].length > maxLen) maxLen = lines[i].length;
+    }
+    var estCharW = fontSize * 0.7;
+    var totalW = (maxLen * estCharW + pad.left + pad.right).toFixed(2);
+    var totalH = (fontSize * lineSpacing * lines.length + pad.top + pad.bottom).toFixed(2);
+    $('sizeInfo').textContent = '\u2248 ' + totalW + ' \u00d7 ' + totalH + ' mm';
+}
+
+['text', 'fontSize', 'radius', 'fontFamily', 'fontBold', 'lineSpacing',
+ 'padAll', 'padTop', 'padBottom', 'padLeft', 'padRight'].forEach(function(id) {
+    $(id).addEventListener('input', updatePreview);
+    $(id).addEventListener('change', updatePreview);
+});
+updatePreview();
+
+// ==================== 字体检测 ====================
+
+function detectFont(family, weight) {
+    var testSize = 72;
+    var canvas = new OffscreenCanvas(800, 120);
+    var ctx = canvas.getContext('2d');
+    var testStr = 'WMIlij10.,:;ABCxyz';
+    ctx.font = weight + ' ' + testSize + 'px monospace';
+    var monoW = ctx.measureText(testStr).width;
+    ctx.font = weight + ' ' + testSize + 'px serif';
+    var serifW = ctx.measureText(testStr).width;
+    ctx.font = weight + ' ' + testSize + 'px "' + family + '", monospace';
+    var w1 = ctx.measureText(testStr).width;
+    ctx.font = weight + ' ' + testSize + 'px "' + family + '", serif';
+    var w2 = ctx.measureText(testStr).width;
+    return (w1 !== monoW || w2 !== serifW);
+}
+
+function resolveFont(family, weight) {
+    if (detectFont(family, weight)) return family;
+    var fallbacks = ['American Typewriter', 'Courier New', 'Menlo', 'Monaco', 'Consolas'];
+    for (var i = 0; i < fallbacks.length; i++) {
+        if (fallbacks[i] !== family && detectFont(fallbacks[i], weight)) return fallbacks[i];
+    }
+    return 'monospace';
+}
+
+// ==================== 文字测量 ====================
+
+function measureTextWidth(text, fontFamily, fontWeight, sizePx) {
+    var c = new OffscreenCanvas(4000, sizePx * 3);
+    var g = c.getContext('2d');
+    g.font = fontWeight + ' ' + sizePx + 'px "' + fontFamily + '", monospace';
+    return g.measureText(text).width;
+}
+
+// ==================== 圆角矩形路径 ====================
+
+function roundRectPath(ctx, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.arcTo(x + w, y, x + w, y + r, r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+    ctx.lineTo(x + r, y + h);
+    ctx.arcTo(x, y + h, x, y + h - r, r);
+    ctx.lineTo(x, y + r);
+    ctx.arcTo(x, y, x + r, y, r);
+    ctx.closePath();
+}
+
+// ==================== 生成并放置 ====================
+
+async function generateAndPlace() {
+    var rawText = $('text').value;
+    if (!rawText || !rawText.trim()) {
+        eda.sys_ToastMessage.showMessage('请输入标签文字', ESYS_ToastMessageType.WARNING);
+        return;
+    }
+
+    var lines = rawText.split('\n');
+    var fontFamily = $('fontFamily').value;
+    var fontWeight = $('fontBold').value;
+    var fontSize = parseFloat($('fontSize').value) || 1.2;
+    var lineSpacing = parseFloat($('lineSpacing').value) || 1.3;
+    var pad = getPadding();
+    var radius = parseFloat($('radius').value);
+    if (isNaN(radius)) radius = 0.4;
+    var layer = $('layer').value;
+    var posX = parseFloat($('posX').value) || 0;
+    var posY = parseFloat($('posY').value) || 0;
+    var pxPerMM = parseInt($('pxPerMM').value) || 300;
+    var tolerance = parseFloat($('tolerance').value);
+    if (isNaN(tolerance)) tolerance = 0.01;
+    var simplification = parseFloat($('simplification').value);
+    if (isNaN(simplification)) simplification = 0.01;
+    var smoothing = parseFloat($('smoothing').value);
+    if (isNaN(smoothing)) smoothing = 0.5;
+    var despeckling = parseInt($('despeckling').value) || 0;
+
+    $('btnOk').disabled = true;
+    $('statusBar').textContent = '正在生成...';
+
+    try {
+        var resolvedFont = resolveFont(fontFamily, fontWeight);
+        console.log(TAG, '字体:', fontFamily, '->', resolvedFont);
+
+        var fontSizePx = fontSize * pxPerMM;
+        var padTopPx = pad.top * pxPerMM;
+        var padBottomPx = pad.bottom * pxPerMM;
+        var padLeftPx = pad.left * pxPerMM;
+        var padRightPx = pad.right * pxPerMM;
+        var radiusPx = radius * pxPerMM;
+        var lineHeightPx = fontSizePx * lineSpacing;
+        var fontSpec = fontWeight + ' ' + fontSizePx + 'px "' + resolvedFont + '", monospace';
+
+        // 测量每行宽度，取最大
+        var maxLineWidthPx = 0;
+        for (var i = 0; i < lines.length; i++) {
+            var lw = measureTextWidth(lines[i], resolvedFont, fontWeight, fontSizePx);
+            if (lw > maxLineWidthPx) maxLineWidthPx = lw;
+        }
+
+        var textBlockHeight = lines.length > 1
+            ? fontSizePx + (lines.length - 1) * lineHeightPx
+            : fontSizePx;
+
+        var canvasW = Math.ceil(maxLineWidthPx + padLeftPx + padRightPx);
+        var canvasH = Math.ceil(textBlockHeight + padTopPx + padBottomPx);
+        console.log(TAG, 'canvas:', canvasW, 'x', canvasH, 'px, lines:', lines.length);
+
+        // 绘制反相图
+        var c = new OffscreenCanvas(canvasW, canvasH);
+        var g = c.getContext('2d');
+        g.clearRect(0, 0, canvasW, canvasH);
+
+        g.fillStyle = '#000000';
+        roundRectPath(g, 0, 0, canvasW, canvasH, radiusPx);
+        g.fill();
+
+        // 扣除文字
+        g.globalCompositeOperation = 'destination-out';
+        g.fillStyle = '#000000';
+        g.font = fontSpec;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+
+        var textCenterX = padLeftPx + maxLineWidthPx / 2;
+        var firstLineY = padTopPx + fontSizePx / 2;
+
+        for (var i = 0; i < lines.length; i++) {
+            var ly = firstLineY + i * lineHeightPx;
+            g.fillText(lines[i], textCenterX, ly);
+        }
+
+        g.globalCompositeOperation = 'source-over';
+
+        // 合成白底
+        var c2 = new OffscreenCanvas(canvasW, canvasH);
+        var g2 = c2.getContext('2d');
+        g2.fillStyle = '#FFFFFF';
+        g2.fillRect(0, 0, canvasW, canvasH);
+        g2.drawImage(c, 0, 0);
+
+        $('statusBar').textContent = '正在转换多边形...';
+
+        var blob = await c2.convertToBlob({ type: 'image/png' });
+        console.log(TAG, 'PNG blob:', blob.size, 'bytes');
+
+        var widthMM = canvasW / pxPerMM;
+        var heightMM = canvasH / pxPerMM;
+        var W_MIL = widthMM * MM_TO_MIL;
+        var H_MIL = heightMM * MM_TO_MIL;
+
+        var cp = await eda.pcb_MathPolygon.convertImageToComplexPolygon(
+            blob, W_MIL, H_MIL,
+            tolerance, simplification, smoothing, despeckling,
+            true, false
+        );
+
+        if (!cp) {
+            $('statusBar').textContent = '转换失败';
+            eda.sys_ToastMessage.showMessage('convertImageToComplexPolygon 失败', ESYS_ToastMessageType.ERROR);
+            return;
+        }
+
+        $('statusBar').textContent = '正在放置...';
+
+        var targetLayer = layer === 'bottom'
+            ? EPCB_LayerId.BOTTOM_SILKSCREEN
+            : EPCB_LayerId.TOP_SILKSCREEN;
+
+        var posX_MIL = posX * MM_TO_MIL;
+        var posY_MIL = posY * MM_TO_MIL;
+
+        var img = await eda.pcb_PrimitiveImage.create(
+            posX_MIL, posY_MIL,
+            cp, targetLayer,
+            W_MIL, H_MIL,
+            0, false, false
+        );
+
+        if (img) {
+            console.log(TAG, '放置成功! ID:', img.getState_PrimitiveId());
+            $('statusBar').textContent = '成功! ' + widthMM.toFixed(2) + ' \u00d7 ' + heightMM.toFixed(2) + ' mm (\u5b57\u4f53: ' + resolvedFont + ')';
+            eda.sys_ToastMessage.showMessage(
+                '已放置 ' + widthMM.toFixed(2) + '\u00d7' + heightMM.toFixed(2) + 'mm',
+                ESYS_ToastMessageType.INFO
+            );
+        } else {
+            $('statusBar').textContent = '放置失败';
+            eda.sys_ToastMessage.showMessage('pcb_PrimitiveImage.create 失败', ESYS_ToastMessageType.ERROR);
+        }
+    } catch (e) {
+        console.error(TAG, '异常:', e);
+        $('statusBar').textContent = '错误: ' + (e.message || e);
+        eda.sys_ToastMessage.showMessage('错误: ' + (e.message || e), ESYS_ToastMessageType.ERROR);
+    } finally {
+        $('btnOk').disabled = false;
+    }
+}
+
+// ==================== 按钮事件 ====================
+
+$('btnCancel').addEventListener('click', function() {
+    eda.sys_IFrame.closeIFrame('pretty-silkscreen-dialog');
+});
+
+$('btnOk').addEventListener('click', function() {
+    generateAndPlace();
+});
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') $('btnCancel').click();
+});
+
+console.log(TAG, 'iframe 已加载');
+</script>
+</body>
+</html>
