@@ -56,17 +56,15 @@
    - **X / Y**：设置放置坐标 (mm)
 3. 实时预览确认效果后，点击 **放置标签**
 
-![usage](images/usage.gif)
-
 ## 效果展示
+
+![preview](images/preview.png)
 
 | 示例 | 说明 |
 |------|------|
 | ![3v3](images/example_3v3.png) | 电源标注 `3V3` |
 | ![gnd](images/example_gnd.png) | 接地标注 `GND` |
-| ![multi](images/example_multi.png) | 多行文本标签 |
-
-> 上述截图为示意，实际效果请在 EDA 中预览
+| ![multi](images/example_multi.png) | 多种尺寸标签 |
 
 ## 高级参数说明
 
@@ -120,9 +118,9 @@ lceda-pretty-silkscreen-plugin/
 ```bash
 cd lceda-pretty-silkscreen-plugin
 zip -r pretty-silkscreen_v1.0.0.eext \
-    extension.json dist/ iframe/ images/logo.png \
+    extension.json dist/ iframe/ images/ \
     README.md CHANGELOG.md LICENSE \
-    -x "*.DS_Store" "generate_logo.py"
+    -x "*.DS_Store"
 ```
 
 ## 兼容性

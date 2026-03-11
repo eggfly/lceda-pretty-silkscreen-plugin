@@ -48,7 +48,7 @@ draw.rounded_rectangle([32, 32, SIZE-32, SIZE-32], radius=68,
 
 # --- Font ---
 font_paths = [
-    "/Users/eggfly/Library/Fonts/UbuntuMono-B.ttf",
+    "~/Library/Fonts/UbuntuMono-B.ttf",
     "/System/Library/Fonts/Menlo.ttc",
 ]
 font = None
